@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Treino</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{
+  --bg:#0f0e0d; --surface:#171513; --surface-2:#201d1a; --ink:#f3efe9; --ink-muted:#a39a8e;
+  --line:#312c27; --accent:#8b5cf6; --accent-ink:#0f0e0d; --ok:#4fae7a; --warn:#d9a441; --bad:#e2685c;
+  --font-display:'Anton',sans-serif; --font-body:'Inter',system-ui,sans-serif; --font-mono:'JetBrains Mono',monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f4f1ea; --surface:#ffffff; --surface-2:#ece7dc; --ink:#1c1a17; --ink-muted:#6b6257;
+    --line:#ded6c7; --accent:#6d28d9; --accent-ink:#ffffff; --ok:#2f7a50; --warn:#a3690f; --bad:#b3362a;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#f4f1ea; --surface:#ffffff; --surface-2:#ece7dc; --ink:#1c1a17; --ink-muted:#6b6257;
+  --line:#ded6c7; --accent:#6d28d9; --accent-ink:#ffffff; --ok:#2f7a50; --warn:#a3690f; --bad:#b3362a;
+  color-scheme:light;
+}
+*{box-sizing:border-box;}
+body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--font-body); -webkit-font-smoothing:antialiased;}
+.wrap{max-width:900px; margin:0 auto; padding:28px max(16px,env(safe-area-inset-left,0px)) 64px max(16px,env(safe-area-inset-left,0px));}
+h1,h2,h3{font-family:var(--font-display); font-weight:400; letter-spacing:0.01em; margin:0; text-wrap:balance;}
+::selection{background:var(--accent); color:var(--accent-ink);}
+
+/* ---------- Login gate ---------- */
+#gate{position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px;}
+#gate .box{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:32px 28px; width:100%; max-width:360px;}
+#gate h1{font-size:1.5rem; margin-bottom:4px;}
+#gate .sub{color:var(--ink-muted); font-size:0.85rem; margin-bottom:22px;}
+#gate label{display:block; font-family:var(--font-mono); font-size:0.7rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-muted); margin-bottom:6px; margin-top:14px;}
+#gate input{width:100%; background:var(--surface-2); border:1px solid var(--line); color:var(--ink); border-radius:8px; padding:11px 12px; font-size:0.95rem; font-family:var(--font-body);}
+#gate input:focus{outline:2px solid var(--accent); outline-offset:1px;}
+#gate button{width:100%; margin-top:20px; background:var(--accent); color:var(--accent-ink); border:none; border-radius:8px; padding:12px; font-size:0.95rem; font-weight:600; cursor:pointer; font-family:var(--font-body);}
+#gate button:active{transform:translateY(1px);}
+#gate .err{color:var(--bad); font-size:0.82rem; margin-top:12px; min-height:1.2em;}
+#gate .foot{margin-top:18px; font-size:0.72rem; color:var(--ink-muted); line-height:1.4;}
+#app{display:none;}
+#app.on{display:block;}
+
+/* ---------- Header / nav ---------- */
+.head{display:flex; flex-direction:column; gap:10px; padding-bottom:20px; border-bottom:1px solid var(--line); margin-bottom:24px;}
+.eyebrow{font-family:var(--font-mono); font-size:0.7rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--accent);}
+.head h1{font-size:2.4rem;}
+.today-banner{background:var(--surface); border:1px solid var(--accent); border-radius:14px; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+.today-banner .t{font-size:0.95rem;}
+.today-banner .t b{font-family:var(--font-display); font-weight:400; color:var(--accent); font-size:1.1rem;}
+.daynav{display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin:18px 0 22px;}
+.daynav button{flex:0 0 auto; background:var(--surface); border:1px solid var(--line); color:var(--ink-muted); border-radius:999px; padding:8px 16px; font-size:0.82rem; font-family:var(--font-mono); cursor:pointer; white-space:nowrap;}
+.daynav button.active{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600;}
+.daynav button.istoday::after{content:" •"; }
+
+/* ---------- Day panel ---------- */
+.day-panel{display:none;}
+.day-panel.active{display:block;}
+.day-card{background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden;}
+.day-card img{width:100%; display:block;}
+.day-card .meta{padding:14px 18px; font-size:0.82rem; color:var(--ink-muted); border-top:1px solid var(--line);}
+
+/* ---------- Sections ---------- */
+section{margin-top:40px;}
+.sec-head{margin-bottom:14px;}
+.sec-head h2{font-size:1.3rem;}
+.cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px;}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px;}
+.card .label{font-family:var(--font-mono); font-size:0.65rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--ink-muted); margin-bottom:4px;}
+.card .val{font-family:var(--font-display); font-weight:400; font-size:1.3rem;}
+.card .sub2{font-size:0.75rem; color:var(--ink-muted); margin-top:2px;}
+
+.tbl-wrap{overflow-x:auto; background:var(--surface); border:1px solid var(--line); border-radius:14px;}
+table{width:100%; border-collapse:collapse; font-size:0.82rem;}
+th{text-align:left; font-family:var(--font-mono); font-size:0.65rem; text-transform:uppercase; letter-spacing:0.04em; color:var(--ink-muted); font-weight:500; padding:9px 12px; border-bottom:1px solid var(--line);}
+td{padding:9px 12px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums;}
+tr:last-child td{border-bottom:none;}
+.flag-high{color:var(--bad); font-weight:600;}
+.flag-low{color:var(--warn); font-weight:600;}
+
+.note{font-size:0.8rem; color:var(--ink-muted); line-height:1.55; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 16px;}
+footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font-size:0.72rem; color:var(--ink-muted); line-height:1.5;}
+
+.meals{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px;}
+.meal{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px;}
+.meal .time{font-family:var(--font-mono); font-size:0.68rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--accent); margin-bottom:2px;}
+.meal h3{font-size:1.05rem; margin-bottom:10px;}
+.meal ul{margin:0; padding-left:18px; font-size:0.86rem; line-height:1.6;}
+.meal ul li{margin-bottom:2px;}
+.obs-list{margin:0; padding-left:18px; font-size:0.85rem; line-height:1.6;}
+.obs-list li{margin-bottom:6px;}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="box">
+    <h1>Treino</h1>
+    <div class="sub">Acesso restrito. Entre com usuário e senha.</div>
+    <form id="gate-form">
+      <label for="u">Usuário</label>
+      <input id="u" autocomplete="username" autocapitalize="off">
+      <label for="p">Senha</label>
+      <input id="p" type="password" autocomplete="current-password">
+      <button type="submit">Entrar</button>
+      <div class="err" id="err"></div>
+    </form>
+    <div class="foot">Esta senha é verificada no próprio navegador — serve para afastar visitantes casuais, não é uma proteção real contra alguém com conhecimento técnico. Evite compartilhar este link.</div>
+  </div>
+</div>
+
+<div id="app">
+<div class="wrap">
+  <div class="head">
+    <div class="eyebrow" id="head-eyebrow">—</div>
+    <h1 id="head-h1">—</h1>
+  </div>
+
+  <div class="today-banner">
+    <div class="t">Hoje é <b id="today-name">—</b></div>
+    <div class="t" id="today-desc" style="color:var(--ink-muted);"></div>
+  </div>
+
+  <nav class="daynav" id="daynav"></nav>
+
+  <div id="days-root"></div>
+
+  <div id="diet-link" style="margin:18px 0 0; font-size:0.82rem;">
+    <a href="#diet" style="color:var(--accent); text-decoration:none; font-family:var(--font-mono);">↓ ver dieta do dia</a>
+  </div>
+
+  <section id="diet">
+    <div class="sec-head"><h2>Dieta</h2></div>
+    <div class="meals">
+      <div class="meal">
+        <div class="time">05:30 · Pré-treino</div>
+        <h3>Pré-treino</h3>
+        <ul>
+          <li>10g Nitromax</li>
+          <li>5g Creatina</li>
+          <li>10g Glutamina</li>
+          <li>15g Whey Protein</li>
+        </ul>
+      </div>
+      <div class="meal">
+        <div class="time">08:00 · Café da manhã + pós-treino</div>
+        <h3>Café da manhã + Pós-treino</h3>
+        <ul>
+          <li>100g mamão</li>
+          <li>50g uva</li>
+          <li>70g filé de frango (ou 20g whey)</li>
+          <li>2 ovos mexidos ou cozidos (ou 15g whey)</li>
+          <li>5g Creatina</li>
+          <li>3 cápsulas Ômega-3</li>
+          <li>3 cápsulas Vitamina C</li>
+          <li>3 cápsulas Vitamina B12</li>
+          <li>1 cápsula Complexo B</li>
+          <li>1 cápsula NAC</li>
+        </ul>
+      </div>
+      <div class="meal">
+        <div class="time">12:30 · Almoço</div>
+        <h3>Almoço</h3>
+        <ul>
+          <li>150g filé de peito de frango</li>
+          <li>150g batata inglesa ou batata doce</li>
+          <li>5g azeite de oliva</li>
+          <li>Salada verde à vontade</li>
+          <li>1 K2 + 1 Cálcio</li>
+          <li>1 cápsula NAC</li>
+        </ul>
+      </div>
+      <div class="meal">
+        <div class="time">16:00 · Lanche da tarde</div>
+        <h3>Lanche da tarde</h3>
+        <ul>
+          <li>100g batata inglesa ou batata doce</li>
+          <li>100g frango desfiado</li>
+        </ul>
+      </div>
+      <div class="meal">
+        <div class="time">19:30 · Jantar</div>
+        <h3>Jantar</h3>
+        <ul>
+          <li>150g filé de peito de frango</li>
+          <li>150g batata inglesa ou batata doce</li>
+          <li>5g azeite de oliva</li>
+          <li>Legumes refogados à vontade</li>
+          <li>3 cápsulas Ômega-3</li>
+          <li>1 Multivitamínico</li>
+          <li>1 Cálcio</li>
+          <li>1 cápsula NAC</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note" style="margin-top:14px;">
+      <b>Observações do coach</b>
+      <ul class="obs-list" style="margin-top:8px;">
+        <li>Frutas permitidas: kiwi, abacaxi, melão, morangos, mamão (excluídas por alto FODMAP: maçã, pêra e melancia).</li>
+        <li>Legumes e verduras: preferir abobrinha, cenoura, chuchu, pepino, alface, rúcula, espinafre (evitar temperar com alho e cebola picados; usar azeite aromatizado ou ervas).</li>
+        <li>Água: ingerir no mínimo 6 litros por dia.</li>
+        <li>Carnes: comer suíno ou carne vermelha 2x na semana no almoço ou jantar.</li>
+        <li>Flexibilidade: as refeições já estão balanceadas diariamente, então qualquer uma pode ser pré-treino ou pós-treino — só manter pelo menos 60 minutos entre a refeição e o treino.</li>
+        <li>Refeição livre: uma refeição livre por semana (trocar a janta e a ceia pela mesma, de aproximadamente 800kcal).</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="profile">
+    <div class="sec-head"><h2>Perfil</h2></div>
+    <div class="cards">
+      <div class="card"><div class="label">Idade</div><div class="val">38 anos</div></div>
+      <div class="card"><div class="label">Altura</div><div class="val">1,83 m</div></div>
+      <div class="card"><div class="label">Peso atual</div><div class="val">~138 kg</div><div class="sub2">143,8 kg em ago/26 → 138 kg em out/26</div></div>
+      <div class="card"><div class="label">Objetivo</div><div class="val" style="font-size:1rem;">Fisiculturismo</div><div class="sub2">Fase atual: foco em peito e costas</div></div>
+    </div>
+    <div class="note" style="margin-top:12px;">Treino sob protocolo hormonal com acompanhamento de nutricionista e médico prescritor. Detalhes de substâncias e doses não estão registrados nesta página — ficam só na conversa com o Claude e com a equipe médica.</div>
+  </section>
+
+  <section id="health">
+    <div class="sec-head"><h2>Histórico de saúde — pontos-chave</h2></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Data</th><th>Hematócrito</th><th>Testosterona total</th><th>HDL</th><th>Observação</th></tr></thead>
+        <tbody id="health-body"></tbody>
+      </table>
+    </div>
+    <div class="note" style="margin-top:12px;">Ecocardiograma (21/10/26): <b>hipertrofia concêntrica do ventrículo esquerdo</b>, função sistólica preservada (FEVE 61%). ECG (06/10/26): sobrecarga ventricular esquerda. Holter 24h + MAPA em acompanhamento. Apneia do sono diagnosticada como grave em 2024 (IAH 42,6/h), hoje bem controlada com CPAP. Linha do tempo completa de exames na página separada já publicada nesta conversa.</div>
+  </section>
+
+  <footer>
+    Página pessoal de treino e saúde — uso individual. Gerada a partir das imagens de treino e do histórico de exames discutidos na conversa com o Claude.
+  </footer>
+</div>
+</div>
+
+<script>
+(function(){
+  // ---------------- Users ----------------
+  var USERS = {
+    evertongetens: {
+      hash: "6fdb6307c09e92ee410f2c493779f3da6d9167026810a7c0becfea248aa34060",
+      eyebrow: "Everton Getens · programa de treino",
+      h1: "Fase Peito &amp; Costas",
+      sections: ['diet','profile','health'],
+      days: [
+        {id:'dom', label:'Domingo', weekday:0, rest:true},
+        {id:'seg', label:'Segunda', weekday:1, title:'Treino A — Peito + Tríceps + Ombro + Abdômen', img:'everton-segunda.jpg'},
+        {id:'ter', label:'Terça',   weekday:2, title:'Treino B — Costas + Bíceps + Abdômen',        img:'everton-terca.jpg'},
+        {id:'qua', label:'Quarta',  weekday:3, title:'Treino C — Peito + Tríceps + Abdômen',         img:'everton-quarta.jpg'},
+        {id:'qui', label:'Quinta',  weekday:4, title:'Treino D — Costas + Bíceps + Abdômen',         img:'everton-quinta.jpg'},
+        {id:'sex', label:'Sexta',   weekday:5, title:'Treino E — Ombros + Abdômen',                  img:'everton-sexta.jpg'},
+        {id:'sab', label:'Sábado',  weekday:6, title:'Treino F — Pernas',                             img:'everton-sabado.jpg'}
+      ]
+    },
+    anapaula: {
+      hash: "7ce6737989e0d3ec3651ad67bcec24cac2648f83be7f04e8b63cee2b764de50c",
+      eyebrow: "Ana Paula · cartilha de exercícios",
+      h1: "Treino Semanal",
+      sections: [],
+      days: [
+        {id:'dom', label:'Domingo', weekday:0, rest:true},
+        {id:'seg', label:'Segunda', weekday:1, title:'Quadríceps + Abdômen',             img:'anapaula-segunda.jpg'},
+        {id:'ter', label:'Terça',   weekday:2, title:'Costas + Bíceps + Abdômen',         img:'anapaula-terca.jpg'},
+        {id:'qua', label:'Quarta',  weekday:3, title:'Glúteos + Posterior + Abdômen',     img:'anapaula-quarta.jpg'},
+        {id:'qui', label:'Quinta',  weekday:4, rest:true},
+        {id:'sex', label:'Sexta',   weekday:5, title:'Peito + Ombro + Tríceps + Abdômen', img:'anapaula-sexta.jpg'},
+        {id:'sab', label:'Sábado',  weekday:6, title:'Perna Geral + Abdômen',             img:'anapaula-sabado.jpg'}
+      ]
+    }
+  };
+
+  async function sha256(text){
+    var enc = new TextEncoder().encode(text);
+    var buf = await crypto.subtle.digest('SHA-256', enc);
+    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+  }
+
+  function boot(userKey){
+    document.getElementById('gate').style.display='none';
+    document.getElementById('app').classList.add('on');
+    initApp(userKey);
+  }
+
+  try {
+    var savedUser = sessionStorage.getItem('treino-user');
+    if (savedUser && USERS[savedUser]) { boot(savedUser); }
+  } catch(e){}
+
+  document.getElementById('gate-form').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var u = document.getElementById('u').value.trim().toLowerCase();
+    var p = document.getElementById('p').value;
+    var userCfg = USERS[u];
+    if (!userCfg){
+      document.getElementById('err').textContent = 'Usuário ou senha incorretos.';
+      return;
+    }
+    sha256(p).then(function(hash){
+      if (hash === userCfg.hash){
+        try { sessionStorage.setItem('treino-user', u); } catch(e){}
+        boot(u);
+      } else {
+        document.getElementById('err').textContent = 'Usuário ou senha incorretos.';
+      }
+    });
+  });
+
+  // ---------------- App content ----------------
+  function initApp(userKey){
+    var user = USERS[userKey];
+    var DAYS = user.days;
+
+    document.getElementById('head-eyebrow').innerHTML = user.eyebrow;
+    document.getElementById('head-h1').innerHTML = user.h1;
+
+    ['diet','profile','health'].forEach(function(sec){
+      var el = document.getElementById(sec);
+      if (el) el.style.display = user.sections.indexOf(sec) !== -1 ? '' : 'none';
+    });
+    var dietLink = document.getElementById('diet-link');
+    if (dietLink) dietLink.style.display = user.sections.indexOf('diet') !== -1 ? '' : 'none';
+
+    var today = new Date().getDay();
+    var todayDay = DAYS.filter(function(d){return d.weekday===today;})[0];
+
+    document.getElementById('today-name').textContent = todayDay.label;
+    document.getElementById('today-desc').textContent = todayDay.rest ? 'Descanso — sem treino programado.' : todayDay.title;
+
+    var nav = document.getElementById('daynav');
+    var root = document.getElementById('days-root');
+    nav.innerHTML = '';
+    root.innerHTML = '';
+
+    DAYS.forEach(function(d){
+      var btn = document.createElement('button');
+      btn.textContent = d.label;
+      btn.className = (d.weekday===today ? 'istoday ' : '');
+      btn.addEventListener('click', function(){ showDay(d.id); });
+      btn.id = 'nav-'+d.id;
+      nav.appendChild(btn);
+
+      var panel = document.createElement('div');
+      panel.className = 'day-panel';
+      panel.id = 'panel-'+d.id;
+      if (d.rest){
+        panel.innerHTML = '<div class="note">'+d.label+' — dia de descanso. Sem treino programado.</div>';
+      } else {
+        panel.innerHTML = '<div class="day-card"><img src="'+d.img+'" alt="'+d.title+'" loading="lazy"><div class="meta">'+d.title+'</div></div>';
+      }
+      root.appendChild(panel);
+    });
+
+    function showDay(id){
+      DAYS.forEach(function(d){
+        document.getElementById('panel-'+d.id).classList.toggle('active', d.id===id);
+        document.getElementById('nav-'+d.id).classList.toggle('active', d.id===id);
+      });
+    }
+    showDay(todayDay.id);
+
+    // ---------------- Health history (condensed) ----------------
+    if (user.sections.indexOf('health') !== -1){
+      var rows = [
+        {date:'03/02/2026', hct:'45,6%', hctFlag:'', test:'984 ng/dL', testFlag:'flag-high', hdl:'30 mg/dL', hdlFlag:'flag-low', note:'TGO/TGP elevados; ferritina 1.198 ng/mL'},
+        {date:'28/05/2026', hct:'51,0%', hctFlag:'flag-high', test:'—', testFlag:'', hdl:'32 mg/dL', hdlFlag:'flag-low', note:'TGO/TGP normalizados'},
+        {date:'24/08/2026', hct:'51,8%', hctFlag:'flag-high', test:'—', testFlag:'', hdl:'21 mg/dL', hdlFlag:'flag-low', note:'relato da conversa'},
+        {date:'06-21/10/2026', hct:'56,0%', hctFlag:'flag-high', test:'1.545 ng/dL*', testFlag:'flag-high', hdl:'29 mg/dL', hdlFlag:'flag-low', note:'*diluído 1:4 · ECG: sobrecarga de VE · Eco: hipertrofia concêntrica de VE'},
+        {date:'17/11/2026', hct:'52,6%', hctFlag:'flag-high', test:'365 ng/dL', testFlag:'', hdl:'—', hdlFlag:'', note:'testosterona de volta à faixa normal'}
+      ];
+      var tbody = document.getElementById('health-body');
+      tbody.innerHTML = '';
+      rows.forEach(function(r){
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td>'+r.date+'</td><td class="'+r.hctFlag+'">'+r.hct+'</td><td class="'+r.testFlag+'">'+r.test+'</td><td class="'+r.hdlFlag+'">'+r.hdl+'</td><td style="color:var(--ink-muted);">'+r.note+'</td>';
+        tbody.appendChild(tr);
+      });
+    }
+  }
+})();
+</script>
+</body>
+</html>

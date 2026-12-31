@@ -201,6 +201,16 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
         <div class="rep-big" id="rep-kcal">—</div>
         <div class="sub2" id="rep-kcal-sub">—</div>
       </div>
+      <div class="card">
+        <div class="label">Ingestão calórica estimada</div>
+        <div class="rep-big" id="rep-kcal-in">—</div>
+        <div class="sub2" id="rep-kcal-in-sub">só conta refeição marcada</div>
+      </div>
+      <div class="card">
+        <div class="label">Déficit / Superávit</div>
+        <div class="rep-big" id="rep-balanco">—</div>
+        <div class="sub2" id="rep-balanco-sub">—</div>
+      </div>
     </div>
     <div class="cards">
       <div class="card editable" id="peso-card">
@@ -210,6 +220,7 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
       </div>
     </div>
     <div class="note" style="margin-top:12px;" id="rep-detail"></div>
+    <div class="note" style="margin-top:6px; opacity:.75;">Ingestão calórica é uma estimativa de boa-fé a partir dos alimentos da dieta (não é um valor medido/rótulo exato) e só soma as refeições que você marcou como cumpridas. Pode ter erro de 10-20% para mais ou menos.</div>
   </section>
 
   <section id="profile">
@@ -232,6 +243,25 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
       </table>
     </div>
     <div class="note" style="margin-top:12px;">Ecocardiograma (21/10/26): <b>hipertrofia concêntrica do ventrículo esquerdo</b>, função sistólica preservada (FEVE 61%). ECG (06/10/26): sobrecarga ventricular esquerda. Holter 24h + MAPA em acompanhamento. Apneia do sono diagnosticada como grave em 2024 (IAH 42,6/h), hoje bem controlada com CPAP. Linha do tempo completa de exames na página separada já publicada nesta conversa.</div>
+  </section>
+
+  <section id="account" style="margin-top:28px;">
+    <div class="sec-head"><h2>Minha conta</h2></div>
+    <div class="card" style="max-width:380px;">
+      <div class="label">Trocar minha senha</div>
+      <button id="pwd-toggle-btn" type="button" style="margin-top:10px; background:var(--accent); color:var(--accent-ink); border:none; border-radius:8px; padding:10px 14px; font-size:0.85rem; font-weight:600; cursor:pointer; font-family:var(--font-body);">Trocar senha</button>
+      <form id="pwd-form" style="display:none; margin-top:14px;">
+        <label style="display:block; font-family:var(--font-mono); font-size:0.7rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-muted); margin-bottom:6px;">Senha atual</label>
+        <input id="pwd-current" type="password" autocomplete="current-password" style="width:100%; background:var(--surface-2); border:1px solid var(--line); color:var(--ink); border-radius:8px; padding:10px 12px; font-size:0.9rem; font-family:var(--font-body); margin-bottom:10px;">
+        <label style="display:block; font-family:var(--font-mono); font-size:0.7rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-muted); margin-bottom:6px;">Nova senha</label>
+        <input id="pwd-new" type="password" autocomplete="new-password" style="width:100%; background:var(--surface-2); border:1px solid var(--line); color:var(--ink); border-radius:8px; padding:10px 12px; font-size:0.9rem; font-family:var(--font-body); margin-bottom:10px;">
+        <label style="display:block; font-family:var(--font-mono); font-size:0.7rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-muted); margin-bottom:6px;">Confirmar nova senha</label>
+        <input id="pwd-confirm" type="password" autocomplete="new-password" style="width:100%; background:var(--surface-2); border:1px solid var(--line); color:var(--ink); border-radius:8px; padding:10px 12px; font-size:0.9rem; font-family:var(--font-body); margin-bottom:12px;">
+        <button type="submit" style="background:var(--accent); color:var(--accent-ink); border:none; border-radius:8px; padding:10px 14px; font-size:0.85rem; font-weight:600; cursor:pointer; font-family:var(--font-body);">Salvar nova senha</button>
+        <div id="pwd-err" style="color:var(--bad); font-size:0.8rem; margin-top:10px; min-height:1.1em;"></div>
+        <div id="pwd-ok" style="color:var(--ok); font-size:0.8rem; margin-top:4px; min-height:1.1em;"></div>
+      </form>
+    </div>
   </section>
 
   <footer>
@@ -293,6 +323,13 @@ async function saveField(key, path, value){
     console.error('saveField erro', e);
     setSyncState('Erro ao sincronizar — verifique sua conexão');
   }
+}
+async function loadAuthHash(userKey, fallbackHash){
+  await authReady;
+  try{
+    var snap = await getDoc(doc(db,'auth',userKey));
+    return (snap.exists() && snap.data().hash) ? snap.data().hash : fallbackHash;
+  }catch(e){ console.error('loadAuthHash erro', e); return fallbackHash; }
 }
 async function loadPerfil(){
   await authReady;
@@ -369,7 +406,8 @@ function setSyncState(txt){
       {id:'A3', nome:'Remada triângulo na polia baixa, em pé', scheme:'4x10 (falhar entre 9-10)'},
       {id:'A4', nome:'Crossover inverso na máquina', scheme:'4x12 (falhar entre 10-12)'},
       {id:'A5', nome:"Rosca unilateral na polia (isometria 2'')", scheme:'4x8 (falhar entre 8-7)'},
-      {id:'A6', nome:'Panturrilha na máquina', scheme:'4x20'}
+      {id:'A6', nome:'Panturrilha na máquina', scheme:'4x20'},
+      {id:'A7', nome:'Prancha com anilha de 30kg nas costas', scheme:'2 minutos'}
     ]},
     B: { nome:'Peito', items:[
       {id:'B1', nome:'Supino reto no Smith', scheme:'4x10 (falhar entre 9-10)'},
@@ -377,7 +415,8 @@ function setSyncState(txt){
       {id:'B3', nome:'Crossover supino na polia baixa', scheme:'4x12 (falhar entre 10-12)'},
       {id:'B4', nome:'Elevação lateral na máquina', scheme:'4x12 (falhar entre 10-12)'},
       {id:'B5', nome:'Tríceps francês com corda', scheme:'4x12 (falhar entre 10-12)'},
-      {id:'B6', nome:'Arm curl na máquina (bíceps)', scheme:'2-3x 10-12'}
+      {id:'B6', nome:'Arm curl na máquina (bíceps)', scheme:'2-3x 10-12'},
+      {id:'B7', nome:'Abdômen na máquina', scheme:'ao final do treino'}
     ]},
     D: { nome:'Costas', items:[
       {id:'D1', nome:'Remada triângulo na polia baixa, em pé', scheme:'4x10 (falhar entre 9-10)'},
@@ -385,14 +424,16 @@ function setSyncState(txt){
       {id:'D3', nome:'Pull down na máquina', scheme:'4x12 (falhar entre 10-12)'},
       {id:'D4', nome:'Arm curl na máquina', scheme:'4x8 (falhar entre 8-7)'},
       {id:'D5', nome:"Rosca martelo alternada (isometria 2''), em pé", scheme:'4x8 (falhar entre 8-7)'},
-      {id:'D6', nome:'Panturrilha na máquina', scheme:'4x20'}
+      {id:'D6', nome:'Panturrilha na máquina', scheme:'4x20'},
+      {id:'D7', nome:'Abdômen na máquina', scheme:'ao final do treino'}
     ]},
     F: { nome:'Ombros', items:[
       {id:'F1', nome:'Desenvolvimento com halteres sentado', scheme:'4x12 (falhar entre 10-12)'},
       {id:'F2', nome:'Remada na polia baixa', scheme:'4x12 (falhar entre 10-12)'},
       {id:'F3', nome:'Elevação lateral na máquina', scheme:'4x12 (falhar entre 10-12)'},
       {id:'F4', nome:'Crossover inverso na máquina', scheme:'4x12 (falhar entre 10-12)'},
-      {id:'F5', nome:'Encolhimento com halteres', scheme:'4x12 (falhar entre 10-12)'}
+      {id:'F5', nome:'Encolhimento com halteres', scheme:'4x12 (falhar entre 10-12)'},
+      {id:'F6', nome:'Abdômen na máquina', scheme:'ao final do treino'}
     ]},
     E: { nome:'Peito', items:[
       {id:'E1', nome:'Supino inclinado 45° com halteres', scheme:'4x10 (falhar entre 9-10)'},
@@ -400,7 +441,8 @@ function setSyncState(txt){
       {id:'E3', nome:'Máquina de chest press', scheme:'4x10 (falhar entre 9-10)'},
       {id:'E4', nome:'Tríceps na corda, na polia alta', scheme:'4x12 (falhar entre 10-12)'},
       {id:'E5', nome:'Tríceps francês na polia baixa', scheme:'4x8 (falhar entre 8-7)'},
-      {id:'E6', nome:'Rosca martelo alternada, em pé (bíceps)', scheme:'2-3x 10-12'}
+      {id:'E6', nome:'Rosca martelo alternada, em pé (bíceps)', scheme:'2-3x 10-12'},
+      {id:'E7', nome:'Abdômen na máquina', scheme:'ao final do treino'}
     ]},
     C: { nome:'Pernas', items:[
       {id:'C1', nome:'Agachamento no Smith', scheme:'4x10 (falhar entre 9-10)'},
@@ -409,18 +451,32 @@ function setSyncState(txt){
       {id:'C4', nome:'Cadeira adutora', scheme:'4x20 (10 reps, descanso 5\'\')'},
       {id:'C5', nome:'Cadeira extensora', scheme:'4x15 (falhar entre 14-17)'},
       {id:'C6', nome:'Cadeira flexora', scheme:'4x15 (falhar entre 14-17)'},
-      {id:'C7', nome:'Arm curl na máquina (bíceps)', scheme:'2-3x 10-12'},
-      {id:'C8', nome:'Abdômen na máquina (opcional/bônus)', scheme:'bônus'}
+      {id:'C7', nome:'Arm curl na máquina (bíceps)', scheme:'2-3x 10-12'}
     ]}
   };
 
   // ---------------- Diet (mesma todos os dias) ----------------
+  // ESTIMATIVA de kcal por refeição (campo "kcal" abaixo), não um valor de rótulo.
+  // Fonte principal: Tabela TACO (NEPA/UNICAMP) para os alimentos in natura.
+  // Para whey protein, creatina e glutamina (sem tabela TACO/USDA oficial, pois
+  // são suplementos industrializados) foi usada uma média de rótulos comerciais
+  // típicos: whey ~3,75 kcal/g, creatina ~0 kcal/g, glutamina ~4 kcal/g (fator
+  // calórico padrão de aminoácido). Frango e batata foram contados já cozidos
+  // (valor TACO de "cozido", maior que o cru por 100g por causa da perda de água).
+  // Itens "à vontade" (salada, legumes refogados) e cápsulas/vitaminas (ômega-3,
+  // vitamina C/B12, complexo B, NAC, K2, cálcio) foram estimados com uma folga
+  // pequena e fixa, pois não têm quantidade exata nem tabela nutricional própria.
+  // O item com 4 opções (frango/whey/ovos) foi calculado pela média das 4 opções,
+  // já que não sabemos qual delas é escolhida em cada dia. Nitromax (pré-treino)
+  // não entrou no cálculo por não haver dado nutricional confiável e verificável
+  // para esse produto específico. Resumindo: é uma estimativa de boa-fé para
+  // referência, não um valor medido — pode ter erro de 10-20% para mais ou menos.
   var DIET = [
-    {id:'preTreino', time:'~6h00 · antes do treino', nome:'Pré-treino', items:['10g Nitromax','5g Creatina','10g Glutamina','15g Whey Protein']},
-    {id:'cafeDaManha', time:'~8h00-8h30 · pós-treino', nome:'Café da manhã + Pós-treino', items:['100g mamão','100g batata doce','50g uva','70g filé de frango OU 20g whey OU 3 ovos OU 15g whey','5g Creatina','3 cáps. Ômega-3','3 cáps. Vitamina C','3 cáps. Vitamina B12','1 cáps. Complexo B','1 cáps. NAC']},
-    {id:'almoco', time:'meio-dia', nome:'Almoço', items:['150g filé de peito de frango','150g batata inglesa','5g azeite de oliva','Salada verde à vontade','1 K2 + 1 Cálcio','1 cáps. NAC']},
-    {id:'lancheTarde', time:'~16h00', nome:'Lanche da tarde', items:['100g batata doce','180g frango desfiado']},
-    {id:'jantar', time:'~19h00-19h30 · após o cardio (sáb: sem cardio antes)', nome:'Jantar', items:['150g filé de peito de frango','150g batata inglesa','5g azeite de oliva','Legumes refogados à vontade','3 cáps. Ômega-3','1 Multivitamínico','1 Cálcio','1 cáps. NAC']}
+    {id:'preTreino', time:'~6h00 · antes do treino', nome:'Pré-treino', items:['10g Nitromax','5g Creatina','10g Glutamina','15g Whey Protein'], kcal:95},
+    {id:'cafeDaManha', time:'~8h00-8h30 · pós-treino', nome:'Café da manhã + Pós-treino', items:['100g mamão','100g batata doce','50g uva','70g filé de frango OU 20g whey OU 3 ovos OU 15g whey','5g Creatina','3 cáps. Ômega-3','3 cáps. Vitamina C','3 cáps. Vitamina B12','1 cáps. Complexo B','1 cáps. NAC'], kcal:305},
+    {id:'almoco', time:'meio-dia', nome:'Almoço', items:['150g filé de peito de frango','150g batata inglesa','5g azeite de oliva','Salada verde à vontade','1 K2 + 1 Cálcio','1 cáps. NAC'], kcal:400},
+    {id:'lancheTarde', time:'~16h00', nome:'Lanche da tarde', items:['100g batata doce','180g frango desfiado'], kcal:410},
+    {id:'jantar', time:'~19h00-19h30 · após o cardio (sáb: sem cardio antes)', nome:'Jantar', items:['150g filé de peito de frango','150g batata inglesa','5g azeite de oliva','Legumes refogados à vontade','3 cáps. Ômega-3','1 Multivitamínico','1 Cálcio','1 cáps. NAC'], kcal:465}
   ];
 
   function applyTheme(t){
@@ -527,6 +583,45 @@ function setSyncState(txt){
     initApp(userKey);
   }
 
+  function setupPasswordChange(userKey, user){
+    var toggleBtn = document.getElementById('pwd-toggle-btn');
+    var form = document.getElementById('pwd-form');
+    if (!toggleBtn || !form || form.dataset.wired) return;
+    form.dataset.wired = '1';
+    toggleBtn.addEventListener('click', function(){
+      form.style.display = (form.style.display === 'none' ? 'block' : 'none');
+      document.getElementById('pwd-err').textContent = '';
+      document.getElementById('pwd-ok').textContent = '';
+    });
+    form.addEventListener('submit', async function(ev){
+      ev.preventDefault();
+      var errEl = document.getElementById('pwd-err');
+      var okEl = document.getElementById('pwd-ok');
+      errEl.textContent = ''; okEl.textContent = '';
+      var cur = document.getElementById('pwd-current').value;
+      var nova = document.getElementById('pwd-new').value;
+      var conf = document.getElementById('pwd-confirm').value;
+      if (!cur || !nova || !conf){ errEl.textContent = 'Preencha todos os campos.'; return; }
+      if (nova.length < 4){ errEl.textContent = 'A nova senha precisa ter pelo menos 4 caracteres.'; return; }
+      if (nova !== conf){ errEl.textContent = 'A nova senha e a confirmação não coincidem.'; return; }
+      var curHash = await sha256(cur);
+      var storedHash = await loadAuthHash(userKey, user.hash);
+      if (curHash !== storedHash){ errEl.textContent = 'Senha atual incorreta.'; return; }
+      var newHash = await sha256(nova);
+      try{
+        await authReady;
+        await setDoc(doc(db,'auth',userKey), {hash:newHash}, {merge:true});
+        okEl.textContent = 'Senha alterada com sucesso.';
+        document.getElementById('pwd-current').value='';
+        document.getElementById('pwd-new').value='';
+        document.getElementById('pwd-confirm').value='';
+      }catch(e){
+        console.error('troca de senha erro', e);
+        errEl.textContent = 'Erro ao salvar a nova senha — verifique sua conexão.';
+      }
+    });
+  }
+
   try {
     var savedUser = sessionStorage.getItem('treino-user');
     if (savedUser && USERS[savedUser]) { boot(savedUser); }
@@ -541,8 +636,9 @@ function setSyncState(txt){
       document.getElementById('err').textContent = 'Usuário ou senha incorretos.';
       return;
     }
-    sha256(p).then(function(hash){
-      if (hash === userCfg.hash){
+    Promise.all([sha256(p), loadAuthHash(u, userCfg.hash)]).then(function(results){
+      var hash = results[0], storedHash = results[1];
+      if (hash === storedHash){
         try { sessionStorage.setItem('treino-user', u); } catch(e){}
         boot(u);
       } else {
@@ -559,6 +655,7 @@ function setSyncState(txt){
     var todayKey = dateKey(today);
 
     applyTheme(user.theme);
+    setupPasswordChange(userKey, user);
 
     document.getElementById('head-eyebrow').innerHTML = user.eyebrow;
     document.getElementById('head-h1').innerHTML = user.h1;
@@ -752,7 +849,7 @@ function setSyncState(txt){
           rangeDays = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
         }
         var peso = parseFloat(pesoInput.value.replace(',','.'))||130;
-        var totalEx=0, doneEx=0, totalMeals=0, doneMeals=0, totalHor=0, doneHor=0, kcal=0;
+        var totalEx=0, doneEx=0, totalMeals=0, doneMeals=0, totalHor=0, doneHor=0, kcal=0, ingestao=0;
         var detailLines=[];
         for (var i=0;i<rangeDays;i++){
           var d = new Date(rangeStart); d.setDate(d.getDate()+i);
@@ -775,7 +872,7 @@ function setSyncState(txt){
           }
           totalMeals += DIET.length;
           var dieta = data.dieta || {};
-          DIET.forEach(function(m){ if (dieta[m.id]) doneMeals++; });
+          DIET.forEach(function(m){ if (dieta[m.id]){ doneMeals++; ingestao += (m.kcal||0); } });
         }
         var bmr = 10*peso + 6.25*183 - 5*38 + 5;
         var daysElapsed = Math.min(rangeDays, Math.floor((now-rangeStart)/86400000)+1);
@@ -784,6 +881,7 @@ function setSyncState(txt){
         var pctEx = totalEx ? Math.round(doneEx/totalEx*100) : 0;
         var pctMeals = totalMeals ? Math.round(doneMeals/totalMeals*100) : 0;
         var pctHor = totalHor ? Math.round(doneHor/totalHor*100) : 0;
+        var balanco = ingestao - kcal; // negativo = déficit, positivo = superávit
 
         document.getElementById('rep-treino-pct').textContent = pctEx+'%';
         document.getElementById('rep-treino-bar').style.width = pctEx+'%';
@@ -793,7 +891,11 @@ function setSyncState(txt){
         document.getElementById('rep-horario-bar').style.width = pctHor+'%';
         document.getElementById('rep-kcal').textContent = Math.round(kcal).toLocaleString('pt-BR')+' kcal';
         document.getElementById('rep-kcal-sub').textContent = (repMode==='week'?'nos últimos '+daysElapsed+' dias':'no mês até hoje ('+daysElapsed+' dias)');
-        document.getElementById('rep-detail').innerHTML = 'Treino: '+doneEx+'/'+totalEx+' exercícios marcados · Dieta: '+doneMeals+'/'+totalMeals+' refeições marcadas · Horários: '+doneHor+'/'+totalHor+' · Peso usado no cálculo: '+peso+'kg.';
+        document.getElementById('rep-kcal-in').textContent = Math.round(ingestao).toLocaleString('pt-BR')+' kcal';
+        document.getElementById('rep-balanco').textContent = (balanco<=0?'−':'+')+Math.round(Math.abs(balanco)).toLocaleString('pt-BR')+' kcal';
+        document.getElementById('rep-balanco').style.color = balanco<=0 ? 'var(--ok)' : 'var(--bad)';
+        document.getElementById('rep-balanco-sub').textContent = balanco<=0 ? 'déficit no período' : 'superávit no período';
+        document.getElementById('rep-detail').innerHTML = 'Treino: '+doneEx+'/'+totalEx+' exercícios marcados · Dieta: '+doneMeals+'/'+totalMeals+' refeições marcadas · Horários: '+doneHor+'/'+totalHor+' · Peso usado no cálculo: '+peso+'kg. Gasto '+Math.round(kcal).toLocaleString('pt-BR')+' kcal − ingestão '+Math.round(ingestao).toLocaleString('pt-BR')+' kcal = '+(balanco<=0?'déficit de ':'superávit de ')+Math.round(Math.abs(balanco)).toLocaleString('pt-BR')+' kcal.';
       }
       computeReport();
     }

@@ -120,6 +120,29 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
 .bar-wrap{background:var(--surface-2); border-radius:999px; height:8px; overflow:hidden; margin-top:8px;}
 .bar-fill{height:100%; background:var(--ok); border-radius:999px;}
 .sync-state{font-family:var(--font-mono); font-size:0.68rem; color:var(--ink-muted); margin-top:4px;}
+
+/* ---------- Histórico (calendário) ---------- */
+.hist-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;}
+.hist-head button{background:var(--surface); border:1px solid var(--line); color:var(--ink); border-radius:999px; width:36px; height:36px; font-size:1rem; cursor:pointer;}
+.hist-month{font-family:var(--font-display); font-size:1.15rem;}
+.hist-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px;}
+#hist-weekday-labels{margin-bottom:6px; font-family:var(--font-mono); font-size:0.65rem; color:var(--ink-muted); text-align:center; text-transform:uppercase;}
+.hist-day{aspect-ratio:1/1; border-radius:8px; background:var(--surface-2); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:0.82rem; font-family:var(--font-mono); color:var(--ink); cursor:pointer; position:relative;}
+.hist-day.empty{visibility:hidden; cursor:default;}
+.hist-day.future{cursor:default; color:var(--ink-muted);}
+.hist-day.istoday{box-shadow:0 0 0 2px var(--accent) inset;}
+.hist-day.sel{box-shadow:0 0 0 2px var(--ink) inset;}
+.hist-day.lvl-ok{background:var(--ok); color:#07150d; border-color:var(--ok);}
+.hist-day.lvl-warn{background:var(--warn); color:#241b04; border-color:var(--warn);}
+.hist-day.lvl-bad{background:var(--bad); color:#2b0a06; border-color:var(--bad);}
+.hist-legend{display:flex; flex-wrap:wrap; gap:14px; margin-top:12px; font-size:0.74rem; color:var(--ink-muted);}
+.hist-legend span{display:flex; align-items:center; gap:6px;}
+.hist-legend i{width:12px; height:12px; border-radius:4px; display:inline-block;}
+.hist-detail-ex{display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--panel-line);}
+.hist-detail-ex:last-child{border-bottom:none;}
+.hist-detail-ex .hd-chk{flex:0 0 auto; width:20px; height:20px; border-radius:6px; border:2px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:0.8rem;}
+.hist-detail-ex.done .hd-chk{background:var(--ok); border-color:var(--ok); color:#07150d;}
+.hist-detail-ex img{flex:0 0 auto; height:48px; width:auto; max-width:90px; border-radius:7px; object-fit:contain; border:1px solid var(--line);}
 </style>
 </head>
 <body>
@@ -225,6 +248,27 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
     </div>
     <div class="note" style="margin-top:12px;" id="rep-detail"></div>
     <div class="note" style="margin-top:6px; opacity:.75;">Ingestão calórica é uma estimativa de boa-fé a partir dos alimentos da dieta (não é um valor medido/rótulo exato) e só soma as refeições que você marcou como cumpridas. Pode ter erro de 10-20% para mais ou menos.</div>
+  </section>
+
+  <section id="historico">
+    <div class="sec-head"><h2>Histórico de treino e dieta</h2></div>
+    <div class="note" style="margin-bottom:14px;">Cada dia fica salvo automaticamente com a data real — nada é perdido quando a semana vira. Este calendário mostra, dia a dia, o quanto foi cumprido (treino + horários + dieta). Clique em um dia para ver o detalhe.</div>
+    <div class="hist-head">
+      <button id="hist-prev" type="button" aria-label="Mês anterior">←</button>
+      <div class="hist-month" id="hist-month-label">—</div>
+      <button id="hist-next" type="button" aria-label="Próximo mês">→</button>
+    </div>
+    <div class="hist-grid" id="hist-weekday-labels">
+      <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+    </div>
+    <div class="hist-grid" id="hist-grid"></div>
+    <div class="hist-legend">
+      <span><i style="background:var(--ok)"></i> Tudo cumprido</span>
+      <span><i style="background:var(--warn)"></i> Parcial</span>
+      <span><i style="background:var(--bad)"></i> Pouco/nada cumprido</span>
+      <span><i style="background:var(--surface-2); border:1px solid var(--line);"></i> Sem dados / futuro</span>
+    </div>
+    <div class="note" id="hist-detail" style="margin-top:16px;">Clique em um dia do calendário para ver o detalhe.</div>
   </section>
 
   <section id="profile">
@@ -360,7 +404,7 @@ function setSyncState(txt){
       hash: "9479d63fd55fa14930dc2fbfd295692b06e88af696f539018113a21fee22a91f",
       eyebrow: "Everton Getens · acompanhamento diário",
       h1: "Treino &amp; Dieta",
-      sections: ['diet','profile','health','reports'],
+      sections: ['diet','profile','health','reports','historico'],
       tracked: true,
       theme: {
         bg:'#0a0909', surface:'#17120f', surface2:'#211a15', ink:'#f7efe6', inkMuted:'#b3a195',
@@ -695,7 +739,7 @@ function setSyncState(txt){
     document.getElementById('head-eyebrow').innerHTML = user.eyebrow;
     document.getElementById('head-h1').innerHTML = user.h1;
 
-    ['diet','profile','health','reports'].forEach(function(sec){
+    ['diet','profile','health','reports','historico'].forEach(function(sec){
       var el = document.getElementById(sec);
       if (el) el.style.display = user.sections.indexOf(sec) !== -1 ? '' : 'none';
     });
@@ -935,6 +979,119 @@ function setSyncState(txt){
         document.getElementById('rep-detail').innerHTML = 'Treino: '+doneEx+'/'+totalEx+' exercícios marcados · Dieta: '+doneMeals+'/'+totalMeals+' refeições marcadas · Horários: '+doneHor+'/'+totalHor+' · Peso usado no cálculo: '+peso+'kg. Gasto '+Math.round(kcal).toLocaleString('pt-BR')+' kcal − ingestão '+Math.round(ingestao).toLocaleString('pt-BR')+' kcal = '+(balanco<=0?'déficit de ':'superávit de ')+Math.round(Math.abs(balanco)).toLocaleString('pt-BR')+' kcal.';
       }
       computeReport();
+    }
+
+    // ---------------- Histórico (calendário mensal) ----------------
+    if (user.sections.indexOf('historico') !== -1 && user.tracked){
+      var histNow = new Date();
+      var histYear = histNow.getFullYear();
+      var histMonth = histNow.getMonth();
+      var histSelectedKey = null;
+      var MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+      document.getElementById('hist-prev').addEventListener('click', function(){
+        histMonth--; if (histMonth<0){ histMonth=11; histYear--; }
+        renderHistCalendar();
+      });
+      document.getElementById('hist-next').addEventListener('click', function(){
+        histMonth++; if (histMonth>11){ histMonth=0; histYear++; }
+        renderHistCalendar();
+      });
+
+      function dayScore(dayDef, data){
+        var total=0, done=0;
+        if (dayDef && !dayDef.rest){
+          var ex = EXERCISES[dayDef.letter];
+          total += ex.items.length;
+          var treino = data.treino || {};
+          ex.items.forEach(function(it){ if (treino[it.id]) done++; });
+          total += 1; if (data.horarioTreino) done++;
+          if (!dayDef.noCardio){ total += 1; if (data.cardio) done++; }
+        }
+        total += DIET.length;
+        var dieta = data.dieta || {};
+        DIET.forEach(function(m){ if (dieta[m.id]) done++; });
+        return total ? Math.round(done/total*100) : 0;
+      }
+
+      function showHistDetail(dateObj, dayDef, data){
+        var det = document.getElementById('hist-detail');
+        var dstr = dateObj.toLocaleDateString('pt-BR', {weekday:'long', day:'2-digit', month:'2-digit', year:'numeric'});
+        var html = '<div style="margin-bottom:10px; font-size:0.95rem;"><b style="text-transform:capitalize;">'+dstr+'</b></div>';
+        if (dayDef && dayDef.rest){
+          html += '<div style="margin-bottom:10px; color:var(--ink-muted);">Dia de descanso — sem treino programado.</div>';
+        } else if (dayDef){
+          var ex = EXERCISES[dayDef.letter];
+          var treino = data.treino || {};
+          html += '<div style="font-family:var(--font-display); font-size:1.05rem; margin-bottom:6px;">'+dayDef.title+'</div>';
+          ex.items.forEach(function(it){
+            var done = !!treino[it.id];
+            var iconSrc = it.icon && ICONS[it.icon] ? ICONS[it.icon] : '';
+            html += '<div class="hist-detail-ex'+(done?' done':'')+'"><div class="hd-chk">'+(done?'✓':'')+'</div>'+
+              (iconSrc?'<img src="'+iconSrc+'" alt="">':'')+
+              '<div>'+it.nome+'</div></div>';
+          });
+          html += '<div class="hist-detail-ex'+(data.horarioTreino?' done':'')+'"><div class="hd-chk">'+(data.horarioTreino?'✓':'')+'</div><div>Treinei no horário</div></div>';
+          if (!dayDef.noCardio){
+            html += '<div class="hist-detail-ex'+(data.cardio?' done':'')+'"><div class="hd-chk">'+(data.cardio?'✓':'')+'</div><div>Fiz o cardio</div></div>';
+          }
+        }
+        html += '<div style="font-family:var(--font-display); font-size:1.05rem; margin:14px 0 6px;">Dieta</div>';
+        var dieta = data.dieta || {};
+        DIET.forEach(function(m){
+          var done = !!dieta[m.id];
+          html += '<div class="hist-detail-ex'+(done?' done':'')+'"><div class="hd-chk">'+(done?'✓':'')+'</div><div>'+m.nome+'</div></div>';
+        });
+        det.innerHTML = html;
+      }
+
+      async function renderHistCalendar(){
+        var mesNome = MESES[histMonth]; mesNome = mesNome.charAt(0).toUpperCase()+mesNome.slice(1);
+        document.getElementById('hist-month-label').textContent = mesNome+' de '+histYear;
+        var grid = document.getElementById('hist-grid');
+        grid.innerHTML = '';
+        var firstDow = new Date(histYear, histMonth, 1).getDay();
+        var numDays = new Date(histYear, histMonth+1, 0).getDate();
+        var cells = [];
+        for (var i=0;i<firstDow;i++){
+          var ph = document.createElement('div');
+          ph.className = 'hist-day empty';
+          grid.appendChild(ph);
+        }
+        var todayMidnight = new Date(histNow.getFullYear(), histNow.getMonth(), histNow.getDate());
+        for (var day=1; day<=numDays; day++){
+          var dateObj = new Date(histYear, histMonth, day);
+          var cell = document.createElement('div');
+          cell.className = 'hist-day';
+          cell.textContent = day;
+          var key = dateKey(dateObj);
+          if (dateObj.getTime() === todayMidnight.getTime()) cell.classList.add('istoday');
+          if (key === histSelectedKey) cell.classList.add('sel');
+          if (dateObj.getTime() > todayMidnight.getTime()){
+            cell.classList.add('future');
+          } else {
+            cells.push({cell:cell, dateObj:dateObj, key:key});
+          }
+          grid.appendChild(cell);
+        }
+        await Promise.all(cells.map(function(c){
+          return loadDoc(c.key).then(function(data){
+            var weekday = c.dateObj.getDay();
+            var dayDef = DAYS.filter(function(x){return x.weekday===weekday;})[0];
+            var pct = dayScore(dayDef, data);
+            if (pct>=85) c.cell.classList.add('lvl-ok');
+            else if (pct>=40) c.cell.classList.add('lvl-warn');
+            else c.cell.classList.add('lvl-bad');
+            c.cell.addEventListener('click', function(){
+              document.querySelectorAll('.hist-day.sel').forEach(function(x){x.classList.remove('sel');});
+              c.cell.classList.add('sel');
+              histSelectedKey = c.key;
+              showHistDetail(c.dateObj, dayDef, data);
+            });
+          });
+        }));
+      }
+      renderHistCalendar();
     }
   }
 })();

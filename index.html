@@ -55,18 +55,34 @@ h1,h2,h3{font-family:var(--font-display); font-weight:400; letter-spacing:0.01em
 .day-panel{display:none;}
 .day-panel.active{display:block;}
 .day-card{background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden;}
-.day-card img{width:100%; display:block;}
 .day-card .meta{padding:14px 18px; font-size:0.82rem; color:var(--ink-muted); border-top:1px solid var(--line);}
+
+/* ---------- Exercise list w/ checkboxes ---------- */
+.exlist{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:1px; background:var(--line); border-radius:12px; overflow:hidden; border:1px solid var(--line);}
+.exlist li{display:flex; align-items:center; gap:12px; background:var(--surface); padding:13px 16px;}
+.exlist li.done{background:var(--surface-2);}
+.exlist .chk{flex:0 0 auto; width:26px; height:26px; border-radius:8px; border:2px solid var(--line); background:var(--surface-2); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:1rem; color:transparent; transition:background .12s,border-color .12s;}
+.exlist li.done .chk{background:var(--ok); border-color:var(--ok); color:#07150d;}
+.exlist .exbody{flex:1 1 auto; min-width:0;}
+.exlist .exname{font-size:0.92rem; line-height:1.35;}
+.exlist li.done .exname{color:var(--ink-muted); text-decoration:line-through;}
+.exlist .exscheme{font-family:var(--font-mono); font-size:0.72rem; color:var(--ink-muted); margin-top:2px;}
+.day-extra{margin-top:14px;}
+.daypct{font-family:var(--font-mono); font-size:0.78rem; color:var(--ink-muted); margin:10px 2px 0;}
+.daypct b{color:var(--ink);}
 
 /* ---------- Sections ---------- */
 section{margin-top:40px;}
-.sec-head{margin-bottom:14px;}
+.sec-head{margin-bottom:14px; display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap;}
 .sec-head h2{font-size:1.3rem;}
 .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px;}
 .card{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px;}
 .card .label{font-family:var(--font-mono); font-size:0.65rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--ink-muted); margin-bottom:4px;}
 .card .val{font-family:var(--font-display); font-weight:400; font-size:1.3rem;}
 .card .sub2{font-size:0.75rem; color:var(--ink-muted); margin-top:2px;}
+.card.editable{cursor:pointer;}
+.card.editable input{width:100%; background:transparent; border:none; color:var(--ink); font-family:var(--font-display); font-size:1.3rem; padding:0;}
+.card.editable input:focus{outline:none;}
 
 .tbl-wrap{overflow-x:auto; background:var(--surface); border:1px solid var(--line); border-radius:14px;}
 table{width:100%; border-collapse:collapse; font-size:0.82rem;}
@@ -80,13 +96,26 @@ tr:last-child td{border-bottom:none;}
 footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font-size:0.72rem; color:var(--ink-muted); line-height:1.5;}
 
 .meals{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px;}
-.meal{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px;}
+.meal{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; transition:background .12s;}
+.meal.done{background:var(--surface-2);}
 .meal .time{font-family:var(--font-mono); font-size:0.68rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--accent); margin-bottom:2px;}
-.meal h3{font-size:1.05rem; margin-bottom:10px;}
+.meal-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;}
+.meal h3{font-size:1.05rem;}
 .meal ul{margin:0; padding-left:18px; font-size:0.86rem; line-height:1.6;}
 .meal ul li{margin-bottom:2px;}
+.meal.done ul{color:var(--ink-muted);}
 .obs-list{margin:0; padding-left:18px; font-size:0.85rem; line-height:1.6;}
 .obs-list li{margin-bottom:6px;}
+
+/* ---------- Reports ---------- */
+.rep-tabs{display:flex; gap:8px; margin-bottom:14px;}
+.rep-tabs button{background:var(--surface); border:1px solid var(--line); color:var(--ink-muted); border-radius:999px; padding:7px 16px; font-size:0.8rem; font-family:var(--font-mono); cursor:pointer;}
+.rep-tabs button.active{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600;}
+.rep-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:14px;}
+.rep-big{font-family:var(--font-display); font-size:2rem;}
+.bar-wrap{background:var(--surface-2); border-radius:999px; height:8px; overflow:hidden; margin-top:8px;}
+.bar-fill{height:100%; background:var(--ok); border-radius:999px;}
+.sync-state{font-family:var(--font-mono); font-size:0.68rem; color:var(--ink-muted); margin-top:4px;}
 </style>
 </head>
 <body>
@@ -122,75 +151,16 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
   <nav class="daynav" id="daynav"></nav>
 
   <div id="days-root"></div>
+  <div class="daypct" id="day-pct"></div>
+  <div class="sync-state" id="sync-state"></div>
 
   <div id="diet-link" style="margin:18px 0 0; font-size:0.82rem;">
     <a href="#diet" style="color:var(--accent); text-decoration:none; font-family:var(--font-mono);">↓ ver dieta do dia</a>
   </div>
 
   <section id="diet">
-    <div class="sec-head"><h2>Dieta</h2></div>
-    <div class="meals">
-      <div class="meal">
-        <div class="time">05:30 · Pré-treino</div>
-        <h3>Pré-treino</h3>
-        <ul>
-          <li>10g Nitromax</li>
-          <li>5g Creatina</li>
-          <li>10g Glutamina</li>
-          <li>15g Whey Protein</li>
-        </ul>
-      </div>
-      <div class="meal">
-        <div class="time">08:00 · Café da manhã + pós-treino</div>
-        <h3>Café da manhã + Pós-treino</h3>
-        <ul>
-          <li>100g mamão</li>
-          <li>50g uva</li>
-          <li>70g filé de frango (ou 20g whey)</li>
-          <li>2 ovos mexidos ou cozidos (ou 15g whey)</li>
-          <li>5g Creatina</li>
-          <li>3 cápsulas Ômega-3</li>
-          <li>3 cápsulas Vitamina C</li>
-          <li>3 cápsulas Vitamina B12</li>
-          <li>1 cápsula Complexo B</li>
-          <li>1 cápsula NAC</li>
-        </ul>
-      </div>
-      <div class="meal">
-        <div class="time">12:30 · Almoço</div>
-        <h3>Almoço</h3>
-        <ul>
-          <li>150g filé de peito de frango</li>
-          <li>150g batata inglesa ou batata doce</li>
-          <li>5g azeite de oliva</li>
-          <li>Salada verde à vontade</li>
-          <li>1 K2 + 1 Cálcio</li>
-          <li>1 cápsula NAC</li>
-        </ul>
-      </div>
-      <div class="meal">
-        <div class="time">16:00 · Lanche da tarde</div>
-        <h3>Lanche da tarde</h3>
-        <ul>
-          <li>100g batata inglesa ou batata doce</li>
-          <li>100g frango desfiado</li>
-        </ul>
-      </div>
-      <div class="meal">
-        <div class="time">19:30 · Jantar</div>
-        <h3>Jantar</h3>
-        <ul>
-          <li>150g filé de peito de frango</li>
-          <li>150g batata inglesa ou batata doce</li>
-          <li>5g azeite de oliva</li>
-          <li>Legumes refogados à vontade</li>
-          <li>3 cápsulas Ômega-3</li>
-          <li>1 Multivitamínico</li>
-          <li>1 Cálcio</li>
-          <li>1 cápsula NAC</li>
-        </ul>
-      </div>
-    </div>
+    <div class="sec-head"><h2>Dieta de hoje</h2></div>
+    <div class="meals" id="meals-root"></div>
     <div class="note" style="margin-top:14px;">
       <b>Observações do coach</b>
       <ul class="obs-list" style="margin-top:8px;">
@@ -198,10 +168,49 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
         <li>Legumes e verduras: preferir abobrinha, cenoura, chuchu, pepino, alface, rúcula, espinafre (evitar temperar com alho e cebola picados; usar azeite aromatizado ou ervas).</li>
         <li>Água: ingerir no mínimo 6 litros por dia.</li>
         <li>Carnes: comer suíno ou carne vermelha 2x na semana no almoço ou jantar.</li>
-        <li>Flexibilidade: as refeições já estão balanceadas diariamente, então qualquer uma pode ser pré-treino ou pós-treino — só manter pelo menos 60 minutos entre a refeição e o treino.</li>
+        <li>Qualquer refeição pode ser pré ou pós-treino, desde que haja pelo menos 60 minutos entre comer e treinar.</li>
         <li>Refeição livre: uma refeição livre por semana (trocar a janta e a ceia pela mesma, de aproximadamente 800kcal).</li>
+        <li>Cardio é feito de segunda a sexta (17h00, 30min); sábado não tem cardio.</li>
       </ul>
     </div>
+  </section>
+
+  <section id="reports">
+    <div class="sec-head"><h2>Relatórios de acompanhamento</h2></div>
+    <div class="rep-tabs">
+      <button id="rep-week-btn" class="active">Semana</button>
+      <button id="rep-month-btn">Mês</button>
+    </div>
+    <div class="rep-grid">
+      <div class="card">
+        <div class="label">Treino cumprido</div>
+        <div class="rep-big" id="rep-treino-pct">—</div>
+        <div class="bar-wrap"><div class="bar-fill" id="rep-treino-bar" style="width:0%"></div></div>
+      </div>
+      <div class="card">
+        <div class="label">Dieta cumprida</div>
+        <div class="rep-big" id="rep-dieta-pct">—</div>
+        <div class="bar-wrap"><div class="bar-fill" id="rep-dieta-bar" style="width:0%"></div></div>
+      </div>
+      <div class="card">
+        <div class="label">Horários seguidos</div>
+        <div class="rep-big" id="rep-horario-pct">—</div>
+        <div class="bar-wrap"><div class="bar-fill" id="rep-horario-bar" style="width:0%"></div></div>
+      </div>
+      <div class="card">
+        <div class="label">Gasto calórico estimado</div>
+        <div class="rep-big" id="rep-kcal">—</div>
+        <div class="sub2" id="rep-kcal-sub">—</div>
+      </div>
+    </div>
+    <div class="cards">
+      <div class="card editable" id="peso-card">
+        <div class="label">Peso atual (kg) — editável</div>
+        <input id="peso-input" inputmode="decimal" value="130">
+        <div class="sub2">Usado para o cálculo de gasto calórico. Atualize quando pesar de novo.</div>
+      </div>
+    </div>
+    <div class="note" style="margin-top:12px;" id="rep-detail"></div>
   </section>
 
   <section id="profile">
@@ -209,8 +218,8 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
     <div class="cards">
       <div class="card"><div class="label">Idade</div><div class="val">38 anos</div></div>
       <div class="card"><div class="label">Altura</div><div class="val">1,83 m</div></div>
-      <div class="card"><div class="label">Peso atual</div><div class="val">~138 kg</div><div class="sub2">143,8 kg em ago/26 → 138 kg em out/26</div></div>
-      <div class="card"><div class="label">Objetivo</div><div class="val" style="font-size:1rem;">Fisiculturismo</div><div class="sub2">Fase atual: foco em peito e costas</div></div>
+      <div class="card"><div class="label">Peso atual</div><div class="val">~130 kg</div><div class="sub2">143,8 kg em ago/26 → cutting em andamento</div></div>
+      <div class="card"><div class="label">Objetivo</div><div class="val" style="font-size:1rem;">Fisiculturismo</div><div class="sub2">Split 6 dias: Costas/Peito/Pernas/Ombros, panturrilha e bíceps intercalados</div></div>
     </div>
     <div class="note" style="margin-top:12px;">Treino sob protocolo hormonal com acompanhamento de nutricionista e médico prescritor. Detalhes de substâncias e doses não estão registrados nesta página — ficam só na conversa com o Claude e com a equipe médica.</div>
   </section>
@@ -227,20 +236,92 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
   </section>
 
   <footer>
-    Página pessoal de treino e saúde — uso individual. Gerada a partir das imagens de treino e do histórico de exames discutidos na conversa com o Claude.
+    Página pessoal de treino, dieta e acompanhamento — uso individual. Progresso sincronizado entre dispositivos. Gerada a partir das conversas com o Claude.
   </footer>
 </div>
 </div>
 
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+var firebaseConfig = {
+  apiKey: "AIzaSyBbFN0N8qRDYkpW4gzZt-e439V6PbvLBr8",
+  authDomain: "everton-treino.firebaseapp.com",
+  projectId: "everton-treino",
+  storageBucket: "everton-treino.firebasestorage.app",
+  messagingSenderId: "1059783590414",
+  appId: "1:1059783590414:web:0ea884e2dfc20dfb6b725f"
+};
+var fbApp = initializeApp(firebaseConfig);
+var fbAuth = getAuth(fbApp);
+var db = getFirestore(fbApp);
+var authReady = new Promise(function(resolve){
+  onAuthStateChanged(fbAuth, function(user){
+    if (user) resolve(user);
+    else signInAnonymously(fbAuth).catch(function(e){ console.error('auth erro', e); });
+  });
+});
+
+function pad2(n){ return (n<10?'0':'')+n; }
+function dateKey(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function startOfWeek(d){ var x=new Date(d); var day=x.getDay(); var diff=(day===0?-6:1-day); x.setDate(x.getDate()+diff); x.setHours(0,0,0,0); return x; }
+
+async function loadDoc(key){
+  await authReady;
+  try{
+    var snap = await getDoc(doc(db,'dias',key));
+    return snap.exists() ? snap.data() : {};
+  }catch(e){ console.error('loadDoc erro',e); return {}; }
+}
+async function saveField(key, path, value){
+  await authReady;
+  try{
+    var ref = doc(db,'dias',key);
+    var cur = await getDoc(ref);
+    var data = cur.exists() ? cur.data() : {};
+    var parts = path.split('.');
+    var node = data;
+    for (var i=0;i<parts.length-1;i++){
+      if (!node[parts[i]]) node[parts[i]] = {};
+      node = node[parts[i]];
+    }
+    node[parts[parts.length-1]] = value;
+    await setDoc(ref, data, {merge:true});
+    setSyncState('Sincronizado ✓');
+  }catch(e){
+    console.error('saveField erro', e);
+    setSyncState('Erro ao sincronizar — verifique sua conexão');
+  }
+}
+async function loadPerfil(){
+  await authReady;
+  try{
+    var snap = await getDoc(doc(db,'perfil','dados'));
+    return snap.exists() ? snap.data() : {};
+  }catch(e){ return {}; }
+}
+async function savePerfil(field,value){
+  await authReady;
+  try{
+    await setDoc(doc(db,'perfil','dados'), (function(o){o[field]=value; return o;})({}), {merge:true});
+  }catch(e){ console.error('savePerfil erro',e); }
+}
+function setSyncState(txt){
+  var el = document.getElementById('sync-state');
+  if (el) el.textContent = txt;
+}
+
 (function(){
   // ---------------- Users ----------------
   var USERS = {
-    evertongetens: {
-      hash: "6fdb6307c09e92ee410f2c493779f3da6d9167026810a7c0becfea248aa34060",
-      eyebrow: "Everton Getens · programa de treino",
-      h1: "Fase Peito &amp; Costas",
-      sections: ['diet','profile','health'],
+    everton: {
+      hash: "9479d63fd55fa14930dc2fbfd295692b06e88af696f539018113a21fee22a91f",
+      eyebrow: "Everton Getens · acompanhamento diário",
+      h1: "Treino &amp; Dieta",
+      sections: ['diet','profile','health','reports'],
+      tracked: true,
       theme: {
         bg:'#0a0909', surface:'#17120f', surface2:'#211a15', ink:'#f7efe6', inkMuted:'#b3a195',
         line:'#3a2f28', accent:'#c4499b', accentInk:'#0a0909',
@@ -249,12 +330,12 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
       },
       days: [
         {id:'dom', label:'Domingo', weekday:0, rest:true},
-        {id:'seg', label:'Segunda', weekday:1, title:'Treino A — Peito + Tríceps + Ombro + Abdômen', img:'everton-segunda.jpg'},
-        {id:'ter', label:'Terça',   weekday:2, title:'Treino B — Costas + Bíceps + Abdômen',        img:'everton-terca.jpg'},
-        {id:'qua', label:'Quarta',  weekday:3, title:'Treino C — Peito + Tríceps + Abdômen',         img:'everton-quarta.jpg'},
-        {id:'qui', label:'Quinta',  weekday:4, title:'Treino D — Costas + Bíceps + Abdômen',         img:'everton-quinta.jpg'},
-        {id:'sex', label:'Sexta',   weekday:5, title:'Treino E — Ombros + Abdômen',                  img:'everton-sexta.jpg'},
-        {id:'sab', label:'Sábado',  weekday:6, title:'Treino F — Pernas',                             img:'everton-sabado.jpg'}
+        {id:'seg', label:'Segunda', weekday:1, letter:'A', title:'Treino A — Costas'},
+        {id:'ter', label:'Terça', weekday:2, letter:'B', title:'Treino B — Peito'},
+        {id:'qua', label:'Quarta', weekday:3, letter:'D', title:'Treino D — Costas'},
+        {id:'qui', label:'Quinta', weekday:4, letter:'F', title:'Treino F — Ombros'},
+        {id:'sex', label:'Sexta', weekday:5, letter:'E', title:'Treino E — Peito'},
+        {id:'sab', label:'Sábado', weekday:6, letter:'C', title:'Treino C — Pernas', noCardio:true}
       ]
     },
     anapaula: {
@@ -262,6 +343,7 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
       eyebrow: "Ana Paula · cartilha de exercícios",
       h1: "Treino Semanal",
       sections: [],
+      tracked: false,
       theme: {
         bg:'#f7f1e6', surface:'#ffffff', surface2:'#efe6d7', ink:'#3a2e3f', inkMuted:'#8c7a90',
         line:'#e4d8e6', accent:'#8e5fc2', accentInk:'#ffffff',
@@ -270,15 +352,77 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
       },
       days: [
         {id:'dom', label:'Domingo', weekday:0, rest:true},
-        {id:'seg', label:'Segunda', weekday:1, title:'Quadríceps + Abdômen',             img:'anapaula-segunda.jpg'},
-        {id:'ter', label:'Terça',   weekday:2, title:'Costas + Bíceps + Abdômen',         img:'anapaula-terca.jpg'},
-        {id:'qua', label:'Quarta',  weekday:3, title:'Glúteos + Posterior + Abdômen',     img:'anapaula-quarta.jpg'},
-        {id:'qui', label:'Quinta',  weekday:4, rest:true},
-        {id:'sex', label:'Sexta',   weekday:5, title:'Peito + Ombro + Tríceps + Abdômen', img:'anapaula-sexta.jpg'},
-        {id:'sab', label:'Sábado',  weekday:6, title:'Perna Geral + Abdômen',             img:'anapaula-sabado.jpg'}
+        {id:'seg', label:'Segunda', weekday:1, title:'Quadríceps + Abdômen', img:'anapaula-segunda.jpg'},
+        {id:'ter', label:'Terça', weekday:2, title:'Costas + Bíceps + Abdômen', img:'anapaula-terca.jpg'},
+        {id:'qua', label:'Quarta', weekday:3, title:'Glúteos + Posterior + Abdômen', img:'anapaula-quarta.jpg'},
+        {id:'qui', label:'Quinta', weekday:4, rest:true},
+        {id:'sex', label:'Sexta', weekday:5, title:'Peito + Ombro + Tríceps + Abdômen', img:'anapaula-sexta.jpg'},
+        {id:'sab', label:'Sábado', weekday:6, title:'Perna Geral + Abdômen', img:'anapaula-sabado.jpg'}
       ]
     }
   };
+
+  // ---------------- Exercises per letter (equipamentos reais da academia) ----------------
+  var EXERCISES = {
+    A: { nome:'Costas', items:[
+      {id:'A1', nome:'Puxada pronada aberta na máquina', scheme:'4x10 (falhar entre 9-10)'},
+      {id:'A2', nome:'Puxada triângulo alta na máquina', scheme:'4x10 (falhar entre 9-10)'},
+      {id:'A3', nome:'Remada triângulo na polia baixa, em pé', scheme:'4x10 (falhar entre 9-10)'},
+      {id:'A4', nome:'Crossover inverso na máquina', scheme:'4x12 (falhar entre 10-12)'},
+      {id:'A5', nome:"Rosca unilateral na polia (isometria 2'')", scheme:'4x8 (falhar entre 8-7)'},
+      {id:'A6', nome:'Panturrilha na máquina', scheme:'4x20'}
+    ]},
+    B: { nome:'Peito', items:[
+      {id:'B1', nome:'Supino reto no Smith', scheme:'4x10 (falhar entre 9-10)'},
+      {id:'B2', nome:'Máquina de peitoral', scheme:'4x12 (falhar entre 10-12)'},
+      {id:'B3', nome:'Crossover supino na polia baixa', scheme:'4x12 (falhar entre 10-12)'},
+      {id:'B4', nome:'Elevação lateral na máquina', scheme:'4x12 (falhar entre 10-12)'},
+      {id:'B5', nome:'Tríceps francês com corda', scheme:'4x12 (falhar entre 10-12)'},
+      {id:'B6', nome:'Arm curl na máquina (bíceps)', scheme:'2-3x 10-12'}
+    ]},
+    D: { nome:'Costas', items:[
+      {id:'D1', nome:'Remada triângulo na polia baixa, em pé', scheme:'4x10 (falhar entre 9-10)'},
+      {id:'D2', nome:'Puxada triângulo alta na máquina', scheme:'4x10 (falhar entre 9-10)'},
+      {id:'D3', nome:'Pull down na máquina', scheme:'4x12 (falhar entre 10-12)'},
+      {id:'D4', nome:'Arm curl na máquina', scheme:'4x8 (falhar entre 8-7)'},
+      {id:'D5', nome:"Rosca martelo alternada (isometria 2''), em pé", scheme:'4x8 (falhar entre 8-7)'},
+      {id:'D6', nome:'Panturrilha na máquina', scheme:'4x20'}
+    ]},
+    F: { nome:'Ombros', items:[
+      {id:'F1', nome:'Desenvolvimento com halteres sentado', scheme:'4x12 (falhar entre 10-12)'},
+      {id:'F2', nome:'Remada na polia baixa', scheme:'4x12 (falhar entre 10-12)'},
+      {id:'F3', nome:'Elevação lateral na máquina', scheme:'4x12 (falhar entre 10-12)'},
+      {id:'F4', nome:'Crossover inverso na máquina', scheme:'4x12 (falhar entre 10-12)'},
+      {id:'F5', nome:'Encolhimento com halteres', scheme:'4x12 (falhar entre 10-12)'}
+    ]},
+    E: { nome:'Peito', items:[
+      {id:'E1', nome:'Supino inclinado 45° com halteres', scheme:'4x10 (falhar entre 9-10)'},
+      {id:'E2', nome:'Máquina de peitoral', scheme:'4x10 (falhar entre 9-10)'},
+      {id:'E3', nome:'Máquina de chest press', scheme:'4x10 (falhar entre 9-10)'},
+      {id:'E4', nome:'Tríceps na corda, na polia alta', scheme:'4x12 (falhar entre 10-12)'},
+      {id:'E5', nome:'Tríceps francês na polia baixa', scheme:'4x8 (falhar entre 8-7)'},
+      {id:'E6', nome:'Rosca martelo alternada, em pé (bíceps)', scheme:'2-3x 10-12'}
+    ]},
+    C: { nome:'Pernas', items:[
+      {id:'C1', nome:'Agachamento no Smith', scheme:'4x10 (falhar entre 9-10)'},
+      {id:'C2', nome:'Leg press 45°', scheme:'4x10 (falhar entre 9-10)'},
+      {id:'C3', nome:'Cadeira abdutora', scheme:'4x20 (10 reps, descanso 5\'\')'},
+      {id:'C4', nome:'Cadeira adutora', scheme:'4x20 (10 reps, descanso 5\'\')'},
+      {id:'C5', nome:'Cadeira extensora', scheme:'4x15 (falhar entre 14-17)'},
+      {id:'C6', nome:'Cadeira flexora', scheme:'4x15 (falhar entre 14-17)'},
+      {id:'C7', nome:'Arm curl na máquina (bíceps)', scheme:'2-3x 10-12'},
+      {id:'C8', nome:'Abdômen na máquina (opcional/bônus)', scheme:'bônus'}
+    ]}
+  };
+
+  // ---------------- Diet (mesma todos os dias) ----------------
+  var DIET = [
+    {id:'preTreino', time:'~6h00 · antes do treino', nome:'Pré-treino', items:['10g Nitromax','5g Creatina','10g Glutamina','15g Whey Protein']},
+    {id:'cafeDaManha', time:'~8h00-8h30 · pós-treino', nome:'Café da manhã + Pós-treino', items:['100g mamão','100g batata doce','50g uva','70g filé de frango OU 20g whey OU 3 ovos OU 15g whey','5g Creatina','3 cáps. Ômega-3','3 cáps. Vitamina C','3 cáps. Vitamina B12','1 cáps. Complexo B','1 cáps. NAC']},
+    {id:'almoco', time:'meio-dia', nome:'Almoço', items:['150g filé de peito de frango','150g batata inglesa','5g azeite de oliva','Salada verde à vontade','1 K2 + 1 Cálcio','1 cáps. NAC']},
+    {id:'lancheTarde', time:'~16h00', nome:'Lanche da tarde', items:['100g batata doce','180g frango desfiado']},
+    {id:'jantar', time:'~19h00-19h30 · após o cardio (sáb: sem cardio antes)', nome:'Jantar', items:['150g filé de peito de frango','150g batata inglesa','5g azeite de oliva','Legumes refogados à vontade','3 cáps. Ômega-3','1 Multivitamínico','1 Cálcio','1 cáps. NAC']}
+  ];
 
   function applyTheme(t){
     if (!t) return;
@@ -339,21 +483,23 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
   function initApp(userKey){
     var user = USERS[userKey];
     var DAYS = user.days;
+    var today = new Date();
+    var todayKey = dateKey(today);
 
     applyTheme(user.theme);
 
     document.getElementById('head-eyebrow').innerHTML = user.eyebrow;
     document.getElementById('head-h1').innerHTML = user.h1;
 
-    ['diet','profile','health'].forEach(function(sec){
+    ['diet','profile','health','reports'].forEach(function(sec){
       var el = document.getElementById(sec);
       if (el) el.style.display = user.sections.indexOf(sec) !== -1 ? '' : 'none';
     });
     var dietLink = document.getElementById('diet-link');
     if (dietLink) dietLink.style.display = user.sections.indexOf('diet') !== -1 ? '' : 'none';
 
-    var today = new Date().getDay();
-    var todayDay = DAYS.filter(function(d){return d.weekday===today;})[0];
+    var todayWeekday = today.getDay();
+    var todayDay = DAYS.filter(function(d){return d.weekday===todayWeekday;})[0];
 
     document.getElementById('today-name').textContent = todayDay.label;
     document.getElementById('today-desc').textContent = todayDay.rest ? 'Descanso — sem treino programado.' : todayDay.title;
@@ -363,10 +509,12 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
     nav.innerHTML = '';
     root.innerHTML = '';
 
+    var activeDayState = { dayObj: null, docData: {} };
+
     DAYS.forEach(function(d){
       var btn = document.createElement('button');
       btn.textContent = d.label;
-      btn.className = (d.weekday===today ? 'istoday ' : '');
+      btn.className = (d.weekday===todayWeekday ? 'istoday ' : '');
       btn.addEventListener('click', function(){ showDay(d.id); });
       btn.id = 'nav-'+d.id;
       nav.appendChild(btn);
@@ -374,21 +522,111 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
       var panel = document.createElement('div');
       panel.className = 'day-panel';
       panel.id = 'panel-'+d.id;
-      if (d.rest){
-        panel.innerHTML = '<div class="note">'+d.label+' — dia de descanso. Sem treino programado.</div>';
-      } else {
-        panel.innerHTML = '<div class="day-card"><img src="'+d.img+'" alt="'+d.title+'" loading="lazy"><div class="meta">'+d.title+'</div></div>';
-      }
       root.appendChild(panel);
     });
 
-    function showDay(id){
-      DAYS.forEach(function(d){
-        document.getElementById('panel-'+d.id).classList.toggle('active', d.id===id);
-        document.getElementById('nav-'+d.id).classList.toggle('active', d.id===id);
+    function renderDayPanel(d, docData){
+      var panel = document.getElementById('panel-'+d.id);
+      if (d.rest){
+        panel.innerHTML = '<div class="note">'+d.label+' — dia de descanso. Sem treino programado.</div>';
+        return;
+      }
+      if (!user.tracked){
+        panel.innerHTML = '<div class="day-card">'+(d.img?'<img src="'+d.img+'" alt="'+d.title+'" loading="lazy">':'')+'<div class="meta">'+d.title+'</div></div>';
+        return;
+      }
+      var ex = EXERCISES[d.letter];
+      var treino = (docData && docData.treino) || {};
+      var html = '<div class="day-card"><div class="meta" style="border-top:none;"><b>'+d.title+'</b></div></div>';
+      html += '<ul class="exlist" style="margin-top:10px;">';
+      ex.items.forEach(function(it){
+        var done = !!treino[it.id];
+        html += '<li data-exid="'+it.id+'" class="'+(done?'done':'')+'">'+
+          '<div class="chk">✓</div>'+
+          '<div class="exbody"><div class="exname">'+it.nome+'</div><div class="exscheme">'+it.scheme+'</div></div>'+
+          '</li>';
       });
+      html += '</ul>';
+      html += '<div class="day-extra"><ul class="exlist">'+
+        '<li data-exid="__horario" class="'+(docData.horarioTreino?'done':'')+'"><div class="chk">✓</div><div class="exbody"><div class="exname">Treinei no horário (6h30, em jejum)</div></div></li>'+
+        (!d.noCardio ? '<li data-exid="__cardio" class="'+(docData.cardio?'done':'')+'"><div class="chk">✓</div><div class="exbody"><div class="exname">Fiz o cardio (17h00, 30min)</div></div></li>' : '')+
+        '</ul></div>';
+      panel.innerHTML = html;
+
+      panel.querySelectorAll('[data-exid]').forEach(function(li){
+        li.addEventListener('click', function(){
+          var exid = li.getAttribute('data-exid');
+          var nowDone = !li.classList.contains('done');
+          li.classList.toggle('done', nowDone);
+          updateDayPct(d, panel, docData);
+          if (exid === '__horario'){
+            docData.horarioTreino = nowDone;
+            saveField(d.__key, 'horarioTreino', nowDone);
+          } else if (exid === '__cardio'){
+            docData.cardio = nowDone;
+            saveField(d.__key, 'cardio', nowDone);
+          } else {
+            if (!docData.treino) docData.treino = {};
+            docData.treino[exid] = nowDone;
+            saveField(d.__key, 'treino.'+exid, nowDone);
+          }
+        });
+      });
+      updateDayPct(d, panel, docData);
+    }
+
+    function updateDayPct(d, panel, docData){
+      var pctEl = document.getElementById('day-pct');
+      if (!user.tracked || d.rest){ pctEl.textContent=''; return; }
+      var total = panel.querySelectorAll('[data-exid]').length;
+      var done = panel.querySelectorAll('[data-exid].done, li.done[data-exid]').length;
+      done = panel.querySelectorAll('.done[data-exid]').length;
+      var pct = total ? Math.round(done/total*100) : 0;
+      pctEl.innerHTML = '<b>'+done+'/'+total+'</b> itens concluídos hoje ('+pct+'%)';
+    }
+
+    async function showDay(id){
+      var d = DAYS.filter(function(x){return x.id===id;})[0];
+      DAYS.forEach(function(x){
+        document.getElementById('panel-'+x.id).classList.toggle('active', x.id===id);
+        document.getElementById('nav-'+x.id).classList.toggle('active', x.id===id);
+      });
+      if (!user.tracked || d.rest){ renderDayPanel(d, {}); return; }
+      var offset = d.weekday - todayWeekday;
+      var refDate = new Date(today); refDate.setDate(refDate.getDate()+offset);
+      var key = dateKey(refDate);
+      d.__key = key;
+      setSyncState('Carregando...');
+      var docData = await loadDoc(key);
+      setSyncState('Sincronizado ✓');
+      renderDayPanel(d, docData);
     }
     showDay(todayDay.id);
+
+    // ---------------- Diet checkboxes (hoje) ----------------
+    if (user.sections.indexOf('diet') !== -1){
+      (async function(){
+        var docData = await loadDoc(todayKey);
+        var dieta = docData.dieta || {};
+        var mealsRoot = document.getElementById('meals-root');
+        mealsRoot.innerHTML = '';
+        DIET.forEach(function(m){
+          var done = !!dieta[m.id];
+          var div = document.createElement('div');
+          div.className = 'meal'+(done?' done':'');
+          div.innerHTML = '<div class="meal-head"><div><div class="time">'+m.time+'</div><h3>'+m.nome+'</h3></div><div class="chk" style="width:24px;height:24px;">✓</div></div>'+
+            '<ul>'+m.items.map(function(i){return '<li>'+i+'</li>';}).join('')+'</ul>';
+          div.querySelector('.chk').addEventListener('click', function(ev){
+            ev.stopPropagation();
+            var nowDone = !div.classList.contains('done');
+            div.classList.toggle('done', nowDone);
+            dieta[m.id] = nowDone;
+            saveField(todayKey, 'dieta.'+m.id, nowDone);
+          });
+          mealsRoot.appendChild(div);
+        });
+      })();
+    }
 
     // ---------------- Health history (condensed) ----------------
     if (user.sections.indexOf('health') !== -1){
@@ -406,6 +644,86 @@ footer{margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font
         tr.innerHTML = '<td>'+r.date+'</td><td class="'+r.hctFlag+'">'+r.hct+'</td><td class="'+r.testFlag+'">'+r.test+'</td><td class="'+r.hdlFlag+'">'+r.hdl+'</td><td style="color:var(--ink-muted);">'+r.note+'</td>';
         tbody.appendChild(tr);
       });
+    }
+
+    // ---------------- Reports (semana/mês) ----------------
+    if (user.sections.indexOf('reports') !== -1 && user.tracked){
+      var repMode = 'week';
+      var pesoInput = document.getElementById('peso-input');
+      loadPerfil().then(function(p){ if (p.pesoAtual) pesoInput.value = p.pesoAtual; computeReport(); });
+      pesoInput.addEventListener('change', function(){
+        var v = parseFloat(pesoInput.value.replace(',','.'))||130;
+        savePerfil('pesoAtual', v);
+        computeReport();
+      });
+      document.getElementById('rep-week-btn').addEventListener('click', function(){
+        repMode='week';
+        this.classList.add('active');
+        document.getElementById('rep-month-btn').classList.remove('active');
+        computeReport();
+      });
+      document.getElementById('rep-month-btn').addEventListener('click', function(){
+        repMode='month';
+        this.classList.add('active');
+        document.getElementById('rep-week-btn').classList.remove('active');
+        computeReport();
+      });
+
+      async function computeReport(){
+        var now = new Date();
+        var rangeStart, rangeDays;
+        if (repMode==='week'){
+          rangeStart = startOfWeek(now);
+          rangeDays = 7;
+        } else {
+          rangeStart = new Date(now.getFullYear(), now.getMonth(), 1);
+          rangeDays = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+        }
+        var peso = parseFloat(pesoInput.value.replace(',','.'))||130;
+        var totalEx=0, doneEx=0, totalMeals=0, doneMeals=0, totalHor=0, doneHor=0, kcal=0;
+        var detailLines=[];
+        for (var i=0;i<rangeDays;i++){
+          var d = new Date(rangeStart); d.setDate(d.getDate()+i);
+          if (d > now) break;
+          var weekday = d.getDay();
+          var dayDef = DAYS.filter(function(x){return x.weekday===weekday;})[0];
+          var key = dateKey(d);
+          var data = await loadDoc(key);
+          if (dayDef && !dayDef.rest){
+            var ex = EXERCISES[dayDef.letter];
+            totalEx += ex.items.length;
+            var treino = data.treino || {};
+            ex.items.forEach(function(it){ if (treino[it.id]) doneEx++; });
+
+            totalHor += 1; if (data.horarioTreino) doneHor++;
+            if (!dayDef.noCardio){ totalHor += 1; if (data.cardio) doneHor++; }
+
+            if (data.horarioTreino) kcal += (6*3.5*peso/200)*90;
+            if (data.cardio) kcal += (7*3.5*peso/200)*30;
+          }
+          totalMeals += DIET.length;
+          var dieta = data.dieta || {};
+          DIET.forEach(function(m){ if (dieta[m.id]) doneMeals++; });
+        }
+        var bmr = 10*peso + 6.25*183 - 5*38 + 5;
+        var daysElapsed = Math.min(rangeDays, Math.floor((now-rangeStart)/86400000)+1);
+        kcal += bmr*1.2*daysElapsed;
+
+        var pctEx = totalEx ? Math.round(doneEx/totalEx*100) : 0;
+        var pctMeals = totalMeals ? Math.round(doneMeals/totalMeals*100) : 0;
+        var pctHor = totalHor ? Math.round(doneHor/totalHor*100) : 0;
+
+        document.getElementById('rep-treino-pct').textContent = pctEx+'%';
+        document.getElementById('rep-treino-bar').style.width = pctEx+'%';
+        document.getElementById('rep-dieta-pct').textContent = pctMeals+'%';
+        document.getElementById('rep-dieta-bar').style.width = pctMeals+'%';
+        document.getElementById('rep-horario-pct').textContent = pctHor+'%';
+        document.getElementById('rep-horario-bar').style.width = pctHor+'%';
+        document.getElementById('rep-kcal').textContent = Math.round(kcal).toLocaleString('pt-BR')+' kcal';
+        document.getElementById('rep-kcal-sub').textContent = (repMode==='week'?'nos últimos '+daysElapsed+' dias':'no mês até hoje ('+daysElapsed+' dias)');
+        document.getElementById('rep-detail').innerHTML = 'Treino: '+doneEx+'/'+totalEx+' exercícios marcados · Dieta: '+doneMeals+'/'+totalMeals+' refeições marcadas · Horários: '+doneHor+'/'+totalHor+' · Peso usado no cálculo: '+peso+'kg.';
+      }
+      computeReport();
     }
   }
 })();
